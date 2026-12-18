@@ -3,65 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>もうすぐ節目 | すべあな界隈 再生数カウントダウン</title>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<title>すべあなカウントダウン</title>
+<link rel="preload" href="fonts/GenZenGothic.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"GenZenGothic Kai";src:url(fonts/GenZenGothic.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{--bg:#eef1f6;--card:#fff;--ink:#1b2340;--sub:#5b6482;--line:#d5dae6;--acc:#d6286b;--bar:#e3e7f0;--ok:#16794c;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#141a2e;--card:#1d2540;--ink:#eef1fa;--sub:#a3acc8;--line:#2f3a5e;--acc:#ff5c93;--bar:#2a3454;--ok:#4fd39a;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6}
-.wrap{max-width:900px;margin:0 auto;padding:28px 16px 64px}
-h1{font-size:1.6rem;font-weight:900;margin:0 0 6px}
-h2{font-size:1.05rem;margin:26px 0 10px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"GenZenGothic Kai","Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6}
+.wrap{max-width:920px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:1.9rem;margin:0 0 6px;letter-spacing:.02em}
+h2{font-size:1.15rem;margin:30px 0 10px;display:flex;align-items:baseline;gap:8px;border-bottom:2px solid var(--acc);padding-bottom:2px}
+h2 small{color:var(--sub);font-size:.8rem}
 .lead,.note,#status{color:var(--sub);font-size:.85rem}
-.lead{margin:0 0 18px;font-size:.92rem}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.lead{margin:0 0 16px;font-size:.92rem}
+.note a{color:var(--acc)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-button,select{font:inherit;color:var(--ink)}
-.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 12px;cursor:pointer;font-size:.85rem}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-select{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 10px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 12px;color:var(--ink);text-decoration:none;font-size:.85rem}
+select{font:inherit;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 10px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:200px 1fr;gap:14px}
-.th{position:relative;display:block;aspect-ratio:16/9;background:var(--bar);border-radius:6px;overflow:hidden}
+.th{display:block;aspect-ratio:16/9;background:var(--bar);border-radius:6px;overflow:hidden}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
-.rm{position:absolute;right:6px;bottom:6px;background:var(--acc);color:#fff;font-weight:900;border-radius:6px;padding:0 8px;font-size:.95rem}
-.ttl{font-weight:700;font-size:1.05rem;overflow-wrap:anywhere}
-.who{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:.82rem;margin:2px 0 6px}
-.who img{width:22px;height:22px;border-radius:50%;object-fit:cover;background:var(--bar)}
-.big{font-size:1.9rem;font-weight:900;color:var(--acc);line-height:1.1}
-.big small{font-size:.8rem;font-weight:400;color:var(--sub);margin-left:6px}
+.ttl{font-size:1.05rem;overflow-wrap:anywhere}
+.who{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:.82rem;margin:2px 0 4px}
+.who img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:var(--bar)}
+.big{font-size:1.9rem;color:var(--acc);line-height:1.15}
+.big small{font-size:.8rem;color:var(--sub);margin-left:6px}
 .bar{height:8px;border-radius:4px;background:var(--bar);overflow:hidden;margin:6px 0 2px}
 .bar i{display:block;height:100%;background:var(--acc)}
 .nums{font-size:.8rem;color:var(--sub);display:flex;justify-content:space-between}
 .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .links a{font-size:.8rem;border:1px solid var(--line);border-radius:6px;padding:2px 10px;color:var(--ink);text-decoration:none}
-.links a.yt{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
-.done{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;padding:6px 12px;margin-bottom:6px;font-size:.9rem;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.links a.yt{background:var(--acc);border-color:var(--acc);color:#fff}
+.done{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;padding:6px 10px;margin-bottom:6px;display:grid;grid-template-columns:88px 1fr;gap:10px;align-items:center}
+.done .th{border-radius:4px}
 .done b{color:var(--ok)}
 .done a{color:var(--ink)}
-.note a{color:var(--acc)}
+.done .sub{color:var(--sub);font-size:.8rem}
 @media (max-width:560px){.row{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main class="wrap">
-<h1>もうすぐ節目</h1>
-<p class="lead">次の節目の再生数まであと少し（95%以上）の曲です。YouTubeの再生数を毎時チェックしています。聴きに行って、節目の瞬間に立ち会いましょう。</p>
-<section id="doneBox" hidden><h2>最近達成した曲（直近48時間）</h2><div id="done"></div></section>
-<h2>あと少しの曲</h2>
+<h1>すべあなカウントダウン</h1>
+<p class="lead">次の節目の再生数まであと少し（95%以上）の曲を、節目ごとに並べています。YouTubeの再生数を毎時チェックしています。聴きに行って、節目の瞬間に立ち会いましょう。</p>
+<section id="doneBox" hidden><h2>最近達成した曲 <small>直近7日間</small></h2><div id="done"></div></section>
+<h2 style="margin-bottom:8px">節目まであと少しの曲</h2>
 <div class="ctl">
-  <div class="chips" id="chips" role="group" aria-label="節目で絞り込み"></div>
-  <select id="sort" aria-label="並び順">
-    <option value="remain">残りが少ない順</option>
-    <option value="ratio">達成率が高い順</option>
-    <option value="msAsc">節目が小さい順</option>
-    <option value="msDesc">節目が大きい順</option>
-  </select>
+  <div class="chips" id="chips" aria-label="節目へジャンプ"></div>
+  <select id="order" aria-label="節目の並び順"><option value="asc">節目が小さい順</option><option value="desc">節目が大きい順</option></select>
 </div>
 <div id="status" role="status" aria-live="polite">読み込み中…</div>
 <div id="list"></div>
-<p class="note">曲データは<a href="https://sqolpi.github.io/Imitate-gacha/">すべあな界隈ガチャ</a>（作：sqolpi）と<a href="https://lyrics.imicomweb.com/">全て歌詞の所為です。</a>の登録情報、再生数・サムネイル・アイコンはYouTubeから取得しています。当サイトは非公式です。</p>
+<p class="note">曲データは<a href="https://sqolpi.github.io/Imitate-gacha/">すべあな界隈ガチャ</a>と<a href="https://lyrics.imicomweb.com/">全て歌詞の所為です。</a>の登録情報、再生数・サムネイル・アイコンはYouTubeから取得しています。当サイトは非公式です。フォント：源全ゴシック改（SIL OFL 1.1）</p>
 </main>
 <script>
 const SITE = "https://lyrics.imicomweb.com/songs/";
@@ -69,53 +65,50 @@ const fmt = n => n >= 10000 ? (n/10000).toLocaleString("ja-JP") + "万" : n.toLo
 const num = n => n.toLocaleString("ja-JP");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
-const ttl = x => x.title + (x.cnt > 1 ? `（動画${x.idx}）` : "");
-const ytUrl = v => "https://www.youtube.com/watch?v=" + v;
+const yt = v => "https://www.youtube.com/watch?v=" + v;
 const when = s => new Date(s).toLocaleString("ja-JP", {timeZone:"Asia/Tokyo", month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"});
-let items = [], filter = null;
+const thumb = v => `<img loading="lazy" alt="" src="assets/thumbs/${esc(v)}.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(v)}/mqdefault.jpg'">`;
+let items = [], channels = {};
+const chOf = x => channels[x.ch] || {};
+const icon = x => `<img loading="lazy" alt="" src="assets/icons/${esc(x.ch)}.jpg" onerror="this.style.visibility='hidden'">`;
 
 function render() {
-  const f = {remain:(a,b)=>(a.n-a.views)-(b.n-b.views), ratio:(a,b)=>b.views/b.n-a.views/a.n,
-             msAsc:(a,b)=>a.n-b.n||b.views-a.views, msDesc:(a,b)=>b.n-a.n||b.views-a.views}[$("sort").value];
-  const list = items.filter(x => filter === null || x.n === filter).sort(f);
-  $("list").innerHTML = list.map(x => {
-    const r = x.n - x.views, pct = (x.views / x.n * 100).toFixed(1);
-    const text = encodeURIComponent(`「${ttl(x)}」が${fmt(x.n)}再生まであと${num(r)}再生！ #すべあな界隈`);
-    return `<article class="row">
-      <a class="th" href="${ytUrl(x.vid)}" target="_blank" rel="noopener" aria-label="${esc(ttl(x))}をYouTubeで開く">
-        <img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.vid)}/mqdefault.jpg" alt=""><span class="rm">${fmt(x.n)}まで</span></a>
-      <div>
-        <div class="ttl">${esc(ttl(x))}</div>
-        <div class="who">${x.icon ? `<img loading="lazy" src="${esc(x.icon)}" alt="">` : ""}<span>${esc(x.chname || x.author)}</span></div>
-        <div class="big">あと${num(r)}<small>再生</small></div>
-        <div class="bar" role="img" aria-label="達成率 ${pct}%"><i style="width:${pct}%"></i></div>
-        <div class="nums"><span>現在 ${num(x.views)} 回</span><span>${pct}%</span></div>
-        <div class="links"><a class="yt" href="${ytUrl(x.vid)}" target="_blank" rel="noopener">YouTubeで聴く</a>
-          <a href="${SITE}${x.id}/" target="_blank" rel="noopener">すべ歌詞のページ</a>
-          <a href="https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(ytUrl(x.vid))}" target="_blank" rel="noopener">Xで共有</a></div>
-      </div></article>`;
-  }).join("") || "<p>該当する曲はありません。</p>";
-}
-function chips() {
-  const c = {}; items.forEach(x => c[x.n] = (c[x.n]||0) + 1);
-  $("chips").innerHTML = [`<button class="chip" aria-pressed="${filter===null}" data-n="">すべて (${items.length})</button>`]
-    .concat(Object.keys(c).map(Number).sort((a,b)=>a-b).map(n => `<button class="chip" aria-pressed="${filter===n}" data-n="${n}">${fmt(n)} (${c[n]})</button>`)).join("");
+  const groups = new Map();
+  items.forEach(x => groups.set(x.n, [...(groups.get(x.n) || []), x]));
+  const ns = [...groups.keys()].sort((a, b) => $("order").value === "asc" ? a - b : b - a);
+  $("chips").innerHTML = ns.map(n => `<a class="chip" href="#m${n}">${fmt(n)} (${groups.get(n).length})</a>`).join("");
+  $("list").innerHTML = ns.map(n => `<section id="m${n}"><h2>${fmt(n)}再生まで <small>${groups.get(n).length}曲</small></h2>` +
+    groups.get(n).sort((a, b) => (a.n - a.views) - (b.n - b.views)).map(x => {
+      const r = x.n - x.views, pct = (x.views / x.n * 100).toFixed(1);
+      const text = encodeURIComponent(`「${x.title}」が${fmt(x.n)}再生まであと${num(r)}再生！ #すべあな界隈`);
+      return `<article class="row">
+        <a class="th" href="${yt(x.vid)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}をYouTubeで開く">${thumb(x.vid)}</a>
+        <div><div class="ttl">${esc(x.title)}</div>
+          <div class="who">${icon(x)}<span>${esc(chOf(x).name || x.author)}</span></div>
+          <div class="big">あと${num(r)}<small>再生</small></div>
+          <div class="bar" role="img" aria-label="達成率 ${pct}%"><i style="width:${pct}%"></i></div>
+          <div class="nums"><span>現在 ${num(x.views)} 回</span><span>${pct}%</span></div>
+          <div class="links"><a class="yt" href="${yt(x.vid)}" target="_blank" rel="noopener">YouTubeで聴く</a>
+            <a href="${SITE}${x.id}/" target="_blank" rel="noopener">すべ歌詞のページ</a>
+            <a href="https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(yt(x.vid))}" target="_blank" rel="noopener">Xで共有</a></div></div></article>`;
+    }).join("") + "</section>").join("") || "<p>いまは該当する曲がありません。</p>";
 }
 async function load() {
+  const j = u => fetch(u, {cache:"no-cache"}).then(r => { if (!r.ok) throw 0; return r.json(); });
   try {
-    const [n, a] = await Promise.all([
-      fetch("data/near.json", {cache:"no-cache"}).then(r => r.json()),
-      fetch("data/achieved.json", {cache:"no-cache"}).then(r => r.json()).catch(() => ({items:[]}))
-    ]);
-    items = n.items; chips(); render();
-    $("status").textContent = `${items.length}本 ／ 再生数の確認: ${when(n.updated)}（毎時更新）`;
-    const recent = a.items.filter(x => Date.now() - new Date(x.at) < 48*3600*1000).sort((p,q)=>q.at.localeCompare(p.at)).slice(0,30);
+    const [w, a, c] = await Promise.all([j("data/watch.json"), j("data/achieved.json").catch(() => ({items:[]})), j("data/channels.json").catch(() => ({}))]);
+    channels = c;
+    items = w.items.filter(x => x.views * 100 >= x.n * (w.show_pct || 95) && x.views < x.n);
+    render();
+    $("status").textContent = `${items.length}曲 ／ 再生数の確認: ${when(w.updated)}（毎時更新）`;
+    const recent = a.items.filter(x => Date.now() - new Date(x.achieved_at) < 7*86400000).slice(0, 30);
     $("doneBox").hidden = !recent.length;
-    $("done").innerHTML = recent.map(x => `<div class="done"><span><b>${fmt(x.n)}再生達成</b> <a href="${ytUrl(x.vid)}" target="_blank" rel="noopener">${esc(ttl(x))}</a></span><span>${esc(x.chname || x.author)}・${when(x.at)}ごろ</span></div>`).join("");
+    $("done").innerHTML = recent.map(x => `<div class="done"><a class="th" href="${yt(x.vid)}" target="_blank" rel="noopener">${thumb(x.vid)}</a>
+      <div><b>${fmt(x.n)}再生達成</b> <a href="${yt(x.vid)}" target="_blank" rel="noopener">${esc(x.title)}</a>
+      <div class="sub">${esc((channels[x.ch] || {}).name || x.author)}・${when(x.achieved_at)}ごろ達成を確認</div></div></div>`).join("");
   } catch (e) { $("status").textContent = "データを読み込めませんでした。しばらくしてから再読み込みしてください。"; }
 }
-$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; filter = b.dataset.n === "" ? null : Number(b.dataset.n); chips(); render(); });
-$("sort").addEventListener("change", render);
+$("order").addEventListener("change", render);
 load(); setInterval(load, 10*60*1000);
 </script>
 </body>
