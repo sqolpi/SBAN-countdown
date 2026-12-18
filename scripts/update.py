@@ -6,7 +6,7 @@
  2. watch.json の全動画の再生数を YouTube Data API で更新
  3. 節目に到達したものは data/achieved.json へ（時刻と achieved フラグ付き）
 環境変数 YT_API_KEY が必要。"""
-import json, os, re, time, bisect, urllib.request, urllib.parse
+import json, os, re, time, bisect, urllib.error, urllib.request, urllib.parse
 from datetime import datetime, timezone, timedelta
 
 JST = timezone(timedelta(hours=9))
@@ -41,6 +41,11 @@ def http_bytes(url, tries=4):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "subeana-countdown"}), timeout=60) as r:
                 return r.read()
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "replace")[:500]
+            print(f"::error::HTTP {e.code} ({urllib.parse.urlsplit(url).netloc}): {body}")
+            if (e.code < 500 and e.code != 429) or t == tries - 1: raise   # 4xxは待っても直らないのですぐ止める
+            time.sleep(3 * (t + 1))
         except Exception:
             if t == tries - 1: raise
             time.sleep(3 * (t + 1))
@@ -59,7 +64,9 @@ def download(url, path):
 
 # ---------- YouTube Data API ----------
 def yt_get(path, params):
-    params["key"] = os.environ["YT_API_KEY"]
+    key = os.environ.get("YT_API_KEY", "").strip()
+    if not key: raise SystemExit("::error::YT_API_KEY が空です。Settings → Secrets and variables → Actions の Repository secrets に登録してください。")
+    params["key"] = key
     return http_json(f"https://www.googleapis.com/youtube/v3/{path}?" + urllib.parse.urlencode(params))
 
 def yt_videos(ids):
