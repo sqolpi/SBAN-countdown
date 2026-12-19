@@ -7,13 +7,14 @@
 <link rel="preload" href="fonts/GenZenGothic.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"GenZenGothic Kai";src:url(fonts/GenZenGothic.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{--bg:#eef1f6;--card:#fff;--ink:#1b2340;--sub:#5b6482;--line:#d5dae6;--acc:#d6286b;--bar:#e3e7f0;--ok:#16794c;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#141a2e;--card:#1d2540;--ink:#eef1fa;--sub:#a3acc8;--line:#2f3a5e;--acc:#ff5c93;--bar:#2a3454;--ok:#4fd39a;color-scheme:dark}}
+:root{--bg:#000;--card:#111;--ink:#fff;--sub:#b8b8b8;--line:#3a3a3a;--acc:#A0C2FF;--acc2:#4474E0;--bar:#2b2b2b;--ok:#4fd39a;--edge:#fff;color-scheme:dark}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"GenZenGothic Kai","Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6}
-.wrap{max-width:920px;margin:0 auto;padding:28px 16px 64px}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 64px}
 h1{font-size:1.9rem;margin:0 0 6px;letter-spacing:.02em}
-h2{font-size:1.15rem;margin:30px 0 10px;display:flex;align-items:baseline;gap:8px;border-bottom:2px solid var(--acc);padding-bottom:2px}
+h2{font-size:1.15rem;margin:30px 0 10px;display:flex;align-items:baseline;gap:8px;border-bottom:2px solid var(--acc2);padding-bottom:2px}
 h2 small{color:var(--sub);font-size:.8rem}
 .lead,.note,#status{color:var(--sub);font-size:.85rem}
 .lead{margin:0 0 16px;font-size:.92rem}
@@ -24,19 +25,19 @@ h2 small{color:var(--sub);font-size:.8rem}
 select{font:inherit;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 10px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:200px 1fr;gap:14px}
-.th{display:block;aspect-ratio:16/9;background:var(--bar);border-radius:6px;overflow:hidden}
+.th{display:block;aspect-ratio:16/9;background:var(--bar);border:2px solid var(--edge);border-radius:6px;overflow:hidden}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
 .ttl{font-size:1.05rem;overflow-wrap:anywhere}
 .who{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:.82rem;margin:2px 0 4px}
-.who img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:var(--bar)}
+.who img{width:26px;height:26px;border:2px solid var(--edge);border-radius:50%;object-fit:cover;background:var(--bar)}
 .big{font-size:1.9rem;color:var(--acc);line-height:1.15}
 .big small{font-size:.8rem;color:var(--sub);margin-left:6px}
 .bar{height:8px;border-radius:4px;background:var(--bar);overflow:hidden;margin:6px 0 2px}
-.bar i{display:block;height:100%;background:var(--acc)}
+.bar i{display:block;height:100%;background:var(--acc2)}
 .nums{font-size:.8rem;color:var(--sub);display:flex;justify-content:space-between}
 .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .links a{font-size:.8rem;border:1px solid var(--line);border-radius:6px;padding:2px 10px;color:var(--ink);text-decoration:none}
-.links a.yt{background:var(--acc);border-color:var(--acc);color:#fff}
+.links a.yt{background:var(--acc);border-color:var(--acc);color:#000}
 .done{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;padding:6px 10px;margin-bottom:6px;display:grid;grid-template-columns:88px 1fr;gap:10px;align-items:center}
 .done .th{border-radius:4px}
 .done b{color:var(--ok)}
@@ -44,6 +45,19 @@ select{font:inherit;color:var(--ink);border:1px solid var(--line);background:var
 .done .sub{color:var(--sub);font-size:.8rem}
 .more{margin:2px 0 14px;width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer}
 .more:hover{border-color:var(--acc)}
+.layout{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;align-items:start}
+#nav{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin}
+#nav a{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 10px;border-radius:8px;color:var(--sub);text-decoration:none;font-size:.92rem;white-space:nowrap;border:1px solid transparent}
+#nav a small{font-size:.72rem;opacity:.85}
+#nav a:hover{color:var(--ink);border-color:var(--line)}
+#nav a.act{background:var(--acc);color:#000;border-color:var(--acc)}
+#doneBox,#list section{scroll-margin-top:12px}
+@media (max-width:760px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  #nav{top:0;z-index:5;flex-direction:row;max-height:none;overflow-x:auto;background:var(--bg);padding:8px 0;margin-bottom:8px;border-bottom:1px solid var(--line)}
+  #nav a{flex:none}
+  #doneBox,#list section{scroll-margin-top:64px}
+}
 @media (max-width:560px){.row{grid-template-columns:1fr}}
 </style>
 </head>
@@ -51,15 +65,19 @@ select{font:inherit;color:var(--ink);border:1px solid var(--line);background:var
 <main class="wrap">
 <h1>すべあな界隈カウントダウン</h1>
 <p class="lead">次の節目の再生数まであと少しの曲を節目ごとに並べています。<br>再生数は毎時更新しています。(最後の更新時刻:<span id="upd">--/-- --:--</span>)<br>皆で節目の瞬間に立ち会いましょう。</p>
+<div class="layout">
+<nav id="nav" aria-label="節目へジャンプ"></nav>
+<div class="main">
 <section id="doneBox" hidden><h2>最近達成した曲 <small>直近7日間</small></h2><div id="done"></div><button class="more" id="doneMore" hidden></button></section>
 <h2 style="margin-bottom:8px">節目まであと少しの曲</h2>
 <div class="ctl">
-  <div class="chips" id="chips" aria-label="節目へジャンプ"></div>
   <select id="order" aria-label="節目の並び順"><option value="asc">節目が小さい順</option><option value="desc">節目が大きい順</option></select>
 </div>
 <div id="status" role="status" aria-live="polite">読み込み中…</div>
 <div id="list"></div>
 <p class="note">曲データは<a href="https://sqolpi.github.io/Imitate-gacha/">すべあな界隈ガチャ</a>と<a href="https://lyrics.imicomweb.com/">全て歌詞の所為です。</a>の登録情報、再生数・サムネイル・アイコンはYouTubeから取得しています。当サイトは非公式です。フォント：源全ゴシック改（SIL OFL 1.1）</p>
+</div>
+</div>
 </main>
 <script>
 const SITE = "https://lyrics.imicomweb.com/songs/";
@@ -79,7 +97,7 @@ const hourLabel = s => {   // 毎時07分の確認 → 1つ前の「時」に達
   return `${p.month}/${p.day} ${p.hour}時ごろに達成`;
 };
 const DONE_LIMIT = 10;       // 「最近達成した曲」の初期表示件数
-let doneItems = [], doneOpen = false;
+let doneItems = [], doneOpen = false, navData = [];
 const yt = v => "https://www.youtube.com/watch?v=" + v;
 const when = s => new Date(s).toLocaleString("ja-JP", {timeZone:"Asia/Tokyo", month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"});
 const thumb = v => `<img loading="lazy" alt="" src="assets/thumbs/${esc(v)}.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(v)}/mqdefault.jpg'">`;
@@ -105,7 +123,8 @@ function render() {
   const groups = new Map();
   items.forEach(x => groups.set(x.n, [...(groups.get(x.n) || []), x]));
   const ns = [...groups.keys()].sort((a, b) => $("order").value === "asc" ? a - b : b - a);
-  $("chips").innerHTML = ns.map(n => `<a class="chip" href="#m${n}">${fmt(n)} (${groups.get(n).length})</a>`).join("");
+  navData = ns.map(n => [n, groups.get(n).length]);
+  buildNav();
   const byRemain = (a, b) => (a.n - a.views) - (b.n - b.views);
   $("list").innerHTML = ns.map(n => {
     const all = groups.get(n).sort(byRemain), full = opened.has(n) || all.length <= LIMIT;
@@ -117,9 +136,42 @@ function render() {
 }
 // 表示するのは「節目の5%以内、かつあと SHOW_CAP 再生以内」で、まだ未達成のもの
 const isShown = (x, w) => { const r = x.n - x.views; return r > 0 && r <= Math.min(x.n * (100 - (w.show_pct || 95)) / 100, w.show_cap || SHOW_CAP); };
+// ---- 左のナビ（固定表示）: 今見ている節目をハイライトし、押すとその節目へ移動 ----
+function buildNav() {
+  const nav = $("nav"), sx = nav.scrollLeft, sy = nav.scrollTop, a = [];
+  if (!$("doneBox").hidden) a.push(`<a href="#doneBox" data-t="doneBox">最近の達成</a>`);
+  navData.forEach(([n, c]) => a.push(`<a href="#m${n}" data-t="m${n}">${fmt(n)}<small>${c}曲</small></a>`));
+  nav.innerHTML = a.join("");
+  nav.scrollLeft = sx; nav.scrollTop = sy;
+  spy();
+}
+function keepVisible(el) {
+  const nav = $("nav"), r = el.getBoundingClientRect(), n = nav.getBoundingClientRect();
+  if (r.top < n.top) nav.scrollTop -= n.top - r.top; else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom;
+  if (r.left < n.left) nav.scrollLeft -= n.left - r.left; else if (r.right > n.right) nav.scrollLeft += r.right - n.right;
+}
+let spyQueued = false;
+function spy() {
+  spyQueued = false;
+  const secs = [...document.querySelectorAll("#doneBox:not([hidden]), #list section")];
+  if (!secs.length) return;
+  const off = innerWidth <= 760 ? 80 : 40;
+  let cur = secs[0];
+  for (const s of secs) if (s.getBoundingClientRect().top <= off) cur = s;
+  if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = secs[secs.length - 1];   // 最下部では最後の節目
+  let act = null;
+  $("nav").querySelectorAll("a").forEach(a => {
+    const on = a.dataset.t === cur.id; a.classList.toggle("act", on);
+    on ? (a.setAttribute("aria-current", "true"), act = a) : a.removeAttribute("aria-current");
+  });
+  if (act) keepVisible(act);
+}
+addEventListener("scroll", () => { if (!spyQueued) { spyQueued = true; requestAnimationFrame(spy); } }, {passive: true});
+addEventListener("resize", spy);
 function renderDone() {
   const list = doneOpen ? doneItems : doneItems.slice(0, DONE_LIMIT);
   $("doneBox").hidden = !doneItems.length;
+  buildNav();
   $("done").innerHTML = list.map(x => `<div class="done"><a class="th" href="${yt(x.vid)}" target="_blank" rel="noopener">${thumb(x.vid)}</a>
     <div><b>${fmt(x.n)}再生達成</b> <a href="${yt(x.vid)}" target="_blank" rel="noopener">${esc(lab(x))}</a>
     <div class="sub">${esc((channels[x.ch] || {}).name || x.author)}・${hourLabel(x.achieved_at)}</div></div></div>`).join("");
@@ -141,6 +193,11 @@ async function load() {
   } catch (e) { $("status").textContent = "データを読み込めませんでした。しばらくしてから再読み込みしてください。"; }
 }
 $("order").addEventListener("change", render);
+$("nav").addEventListener("click", e => {
+  const a = e.target.closest("a"); if (!a) return;
+  e.preventDefault();
+  document.getElementById(a.dataset.t)?.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+});
 $("doneMore").addEventListener("click", () => { doneOpen = !doneOpen; renderDone(); if (!doneOpen) $("doneBox").scrollIntoView({block: "start"}); });
 $("list").addEventListener("click", e => {
   const b = e.target.closest(".more"); if (!b) return;
