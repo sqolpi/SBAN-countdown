@@ -15,6 +15,7 @@ DATA = os.environ.get("DATA_DIR", "data")
 ASSETS = os.environ.get("ASSETS_DIR", "assets")
 SYNC_AFTER = (12, 17)   # ガチャサイトの更新時刻
 SHOW_PCT = 95           # ページに表示する「惜しい」の基準（節目の何%以上）
+SHOW_CAP = 1000         # さらに「あと何再生以内」か（節目の5%がこれを超える大きな節目は、こちらを優先）
 TRACK_PCT = 90          # 追跡を始める基準。1日で一気に伸びる曲を取りこぼさないため少し広め
 MISS_LIMIT = 72         # YouTubeから取得できない状態がこの回数(=約3日)続いたら追跡をやめる
 MILESTONES = sorted({100, 132, 500, 1000, 1320, 5000, 13200, 132000} | set(range(10000, 50000001, 10000)))
@@ -25,6 +26,8 @@ def next_milestone(v):
     return MILESTONES[i] if i < len(MILESTONES) else None
 
 def near(v, n, pct): return v * 100 >= n * pct
+
+def shown(v, n): return 0 < n - v <= min(n * (100 - SHOW_PCT) / 100, SHOW_CAP)
 
 def read(name, default):
     try:
@@ -42,8 +45,8 @@ def http_bytes(url, tries=4):
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "subeana-countdown"}), timeout=60) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
-            body = e.read().decode("utf-8", "replace")[:500]
-            print(f"::error::HTTP {e.code} ({urllib.parse.urlsplit(url).netloc}): {body}")
+            e.detail = " ".join(e.read().decode("utf-8", "replace").split())[:600]   # 1行にまとめる
+            print(f"::error::HTTP {e.code} ({urllib.parse.urlsplit(url).netloc}): {e.detail}")
             if (e.code < 500 and e.code != 429) or t == tries - 1: raise   # 4xxは待っても直らないのですぐ止める
             time.sleep(3 * (t + 1))
         except Exception:
@@ -63,11 +66,32 @@ def download(url, path):
         return False
 
 # ---------- YouTube Data API ----------
+def yt_hint(detail):
+    d = detail.lower()
+    if "api key not valid" in d or "api_key_invalid" in d or "keyinvalid" in d:
+        return "APIキーが無効です。Secretに貼ったのがAPIキーの値そのもの（AIzaで始まる39文字）か、削除・再作成していないか確認してください。"
+    if "referer" in d or "referrer" in d:
+        return "キーに「HTTPリファラー」制限がかかっています。Google Cloudでキーの制限を「なし」か「APIの制限のみ」に変更してください。"
+    if "ip address" in d or "ip_address" in d:
+        return "キーにIPアドレス制限がかかっています。制限を外してください。"
+    if "has not been used" in d or "accessnotconfigured" in d or "service_disabled" in d or "is disabled" in d:
+        return "YouTube Data API v3 が有効化されていません。Google Cloudの「APIとサービス → ライブラリ」で有効にしてください。"
+    if "quota" in d:
+        return "APIの無料枠（1日10,000ユニット）を使い切っています。翌日（太平洋時間0時）にリセットされます。"
+    if "invalid" in d and "field" in d:
+        return "リクエストの形式エラーです（スクリプト側の問題）。この行をそのまま開発者に知らせてください。"
+    return ""
+
 def yt_get(path, params):
     key = os.environ.get("YT_API_KEY", "").strip()
     if not key: raise SystemExit("::error::YT_API_KEY が空です。Settings → Secrets and variables → Actions の Repository secrets に登録してください。")
+    if not (key.startswith("AIza") and len(key) == 39):
+        print(f"::warning::YT_API_KEY の形式が通常と違います（長さ {len(key)} 文字）。APIキーの値だけを貼っているか確認してください。")
     params["key"] = key
-    return http_json(f"https://www.googleapis.com/youtube/v3/{path}?" + urllib.parse.urlencode(params))
+    try:
+        return http_json(f"https://www.googleapis.com/youtube/v3/{path}?" + urllib.parse.urlencode(params))
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"::error::YouTube APIエラー {e.code}: {yt_hint(getattr(e, 'detail', ''))} / 詳細: {getattr(e, 'detail', '')}")
 
 def yt_videos(ids):
     out = {}
@@ -177,11 +201,11 @@ def main(now=None):
     watch = hourly_check(now, watch, achieved)
     watch.sort(key=lambda w: (w["n"], w["n"] - w["views"]))
     stamp = now.isoformat(timespec="minutes")
-    write("watch.json", {"updated": stamp, "show_pct": SHOW_PCT, "items": watch})
+    write("watch.json", {"updated": stamp, "show_pct": SHOW_PCT, "show_cap": SHOW_CAP, "items": watch})
     write("achieved.json", {"updated": stamp, "items": achieved})
     write("channels.json", channels)
-    shown = sum(near(w["views"], w["n"], SHOW_PCT) for w in watch)
-    print(f"追跡中 {len(watch)}本（表示対象 {shown}本） / 達成の記録 {len(achieved)}件")
+    cnt = sum(shown(w["views"], w["n"]) for w in watch)
+    print(f"追跡中 {len(watch)}本（表示対象 {cnt}本） / 達成の記録 {len(achieved)}件")
 
 if __name__ == "__main__":
     main()
