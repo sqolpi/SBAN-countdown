@@ -1,8 +1,7 @@
 name: update-data
 on:
   schedule:
-    - cron: "7 * * * *"     # 毎時7分に再生数を更新
-    - cron: "30 3 * * *"    # 毎日12:30(JST)にも実行（ガチャサイトの12:17更新を早めに取り込む）
+    - cron: "7 * * * *"     # 毎時07分に再生数を更新（ガチャサイトの取り込みは12:17以降で最初の実行＝13:07）
   workflow_dispatch:
 permissions:
   contents: write
