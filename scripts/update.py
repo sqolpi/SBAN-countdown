@@ -132,29 +132,26 @@ def daily_sync(now, watch, channels):
     os.makedirs(DATA, exist_ok=True)
     with open(f"{DATA}/snapshot.json", "wb") as f: f.write(raw)   # そのまま保存（差分が見やすい）
 
-    for w in watch:                                     # タイトル・作者の変更を反映
+    for w in watch:                                     # タイトル・作者・動画の位置の変更を反映
         s = songs.get(w["id"])
-        if s: w["title"], w["author"] = s["title"], s["author"]
-    watched = {w["id"] for w in watch}
-    cands = {}
-    for sid, s in songs.items():
-        if sid in watched or s["views"] < 1: continue
-        n = next_milestone(s["views"])
-        if n and near(s["views"], n, TRACK_PCT): cands[sid] = s
-    stats = yt_videos(list(dict.fromkeys(v for s in cands.values() for v in s["vids"])))
+        if s:
+            w["title"], w["author"], w["cnt"] = s["title"], s["author"], len(s["vids"])
+            if w["vid"] in s["vids"]: w["idx"] = s["vids"].index(w["vid"]) + 1
+    # 複数URLの曲も「動画ごと」に判定する: 全動画の再生数を取得し、その動画自身の次の節目に近いものを追跡に加える
+    # （APIの view がどの動画の値かに左右されない。全動画の取得は約140リクエスト/日）
+    stats = yt_videos(list(dict.fromkeys(v for s in songs.values() for v in s["vids"])))
+    seen = {w["vid"] for w in watch}
     added = 0
-    for sid, s in cands.items():
-        # APIの再生数は複数URLのどれか不明なため、YouTubeの実数が一番近い動画を追跡対象にする
-        have = [v for v in s["vids"] if v in stats]
-        if not have: continue
-        vid = min(have, key=lambda v: abs(stats[v]["views"] - s["views"]))
-        if len(have) > 1:   # 複数URLの曲は、どれを選んだかログに残す
-            print(f"曲ID {sid} {s['title']}: API値 {s['views']} / " + ", ".join(f"{v}={stats[v]['views']}" for v in have) + f" → {vid} を採用")
-        real = stats[vid]["views"]; n = next_milestone(real)
-        if not n or not near(real, n, TRACK_PCT): continue
-        watch.append({"id": sid, "title": s["title"], "author": s["author"], "vid": vid, "ch": stats[vid]["ch"],
-                      "n": n, "views": real, "snap": s["views"], "added": today, "checked": now.isoformat(timespec="minutes"), "miss": 0})
-        added += 1
+    for sid, s in songs.items():
+        for i, v in enumerate(s["vids"]):
+            st = stats.get(v)
+            if not st or v in seen: continue
+            n = next_milestone(st["views"])
+            if not n or st["views"] < 1 or not near(st["views"], n, TRACK_PCT): continue
+            watch.append({"id": sid, "title": s["title"], "author": s["author"], "vid": v, "ch": st["ch"],
+                          "idx": i + 1, "cnt": len(s["vids"]), "n": n, "views": st["views"], "added": today,
+                          "checked": now.isoformat(timespec="minutes"), "miss": 0})
+            seen.add(v); added += 1
     print(f"ガチャ側 {src.get('updated')} を保存。新しく追跡: {added}曲")
     return added
 
@@ -184,7 +181,7 @@ def hourly_check(now, watch, achieved):
             continue
         w["miss"] = 0; w["views"] = st["views"]; w["checked"] = stamp
         if st["views"] >= w["n"]:
-            achieved.insert(0, {k: w[k] for k in ("id", "title", "author", "vid", "ch", "n")} |
+            achieved.insert(0, {k: w.get(k) for k in ("id", "title", "author", "vid", "ch", "idx", "cnt", "n")} |
                             {"views": st["views"], "achieved": True, "achieved_at": stamp})
             print(f"達成: {w['title']} {w['n']}再生")
         else:
