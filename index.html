@@ -42,6 +42,8 @@ select{font:inherit;color:var(--ink);border:1px solid var(--line);background:var
 .done b{color:var(--ok)}
 .done a{color:var(--ink)}
 .done .sub{color:var(--sub);font-size:.8rem}
+.more{margin:2px 0 14px;width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer}
+.more:hover{border-color:var(--acc)}
 @media (max-width:560px){.row{grid-template-columns:1fr}}
 </style>
 </head>
@@ -61,6 +63,11 @@ select{font:inherit;color:var(--ink);border:1px solid var(--line);background:var
 </main>
 <script>
 const SITE = "https://lyrics.imicomweb.com/songs/";
+const LIMIT = 20;            // 各節目で最初に表示する曲数（ランダム）
+const SHOW_CAP = 1000;       // 表示するのは「あと何再生以内」か（節目の5%がこれを超える場合はこちらを優先）
+const rnd = new Map();       // 抽選用の乱数。ページを開いている間は固定（自動更新で入れ替わらない）
+const opened = new Set();    // 「全て見る」を開いている節目
+const rkey = x => { const k = x.id + ":" + x.vid; if (!rnd.has(k)) rnd.set(k, Math.random()); return rnd.get(k); };
 const fmt = n => n >= 10000 ? (n/10000).toLocaleString("ja-JP") + "万" : n.toLocaleString("ja-JP");
 const num = n => n.toLocaleString("ja-JP");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -72,33 +79,42 @@ let items = [], channels = {};
 const chOf = x => channels[x.ch] || {};
 const icon = x => `<img loading="lazy" alt="" src="assets/icons/${esc(x.ch)}.jpg" onerror="this.style.visibility='hidden'">`;
 
+function card(x) {
+  const r = x.n - x.views, pct = (x.views / x.n * 100).toFixed(1);
+  const text = encodeURIComponent(`「${x.title}」が${fmt(x.n)}再生まであと${num(r)}再生！ #すべあな界隈`);
+  return `<article class="row">
+    <a class="th" href="${yt(x.vid)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}をYouTubeで開く">${thumb(x.vid)}</a>
+    <div><div class="ttl">${esc(x.title)}</div>
+      <div class="who">${icon(x)}<span>${esc(chOf(x).name || x.author)}</span></div>
+      <div class="big">あと${num(r)}<small>再生</small></div>
+      <div class="bar" role="img" aria-label="達成率 ${pct}%"><i style="width:${pct}%"></i></div>
+      <div class="nums"><span>現在 ${num(x.views)} 回</span><span>${pct}%</span></div>
+      <div class="links"><a class="yt" href="${yt(x.vid)}" target="_blank" rel="noopener">YouTubeで聴く</a>
+        <a href="${SITE}${x.id}/" target="_blank" rel="noopener">すべ歌詞のページ</a>
+        <a href="https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(yt(x.vid))}" target="_blank" rel="noopener">Xで共有</a></div></div></article>`;
+}
 function render() {
   const groups = new Map();
   items.forEach(x => groups.set(x.n, [...(groups.get(x.n) || []), x]));
   const ns = [...groups.keys()].sort((a, b) => $("order").value === "asc" ? a - b : b - a);
   $("chips").innerHTML = ns.map(n => `<a class="chip" href="#m${n}">${fmt(n)} (${groups.get(n).length})</a>`).join("");
-  $("list").innerHTML = ns.map(n => `<section id="m${n}"><h2>${fmt(n)}再生まで <small>${groups.get(n).length}曲</small></h2>` +
-    groups.get(n).sort((a, b) => (a.n - a.views) - (b.n - b.views)).map(x => {
-      const r = x.n - x.views, pct = (x.views / x.n * 100).toFixed(1);
-      const text = encodeURIComponent(`「${x.title}」が${fmt(x.n)}再生まであと${num(r)}再生！ #すべあな界隈`);
-      return `<article class="row">
-        <a class="th" href="${yt(x.vid)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}をYouTubeで開く">${thumb(x.vid)}</a>
-        <div><div class="ttl">${esc(x.title)}</div>
-          <div class="who">${icon(x)}<span>${esc(chOf(x).name || x.author)}</span></div>
-          <div class="big">あと${num(r)}<small>再生</small></div>
-          <div class="bar" role="img" aria-label="達成率 ${pct}%"><i style="width:${pct}%"></i></div>
-          <div class="nums"><span>現在 ${num(x.views)} 回</span><span>${pct}%</span></div>
-          <div class="links"><a class="yt" href="${yt(x.vid)}" target="_blank" rel="noopener">YouTubeで聴く</a>
-            <a href="${SITE}${x.id}/" target="_blank" rel="noopener">すべ歌詞のページ</a>
-            <a href="https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(yt(x.vid))}" target="_blank" rel="noopener">Xで共有</a></div></div></article>`;
-    }).join("") + "</section>").join("") || "<p>いまは該当する曲がありません。</p>";
+  const byRemain = (a, b) => (a.n - a.views) - (b.n - b.views);
+  $("list").innerHTML = ns.map(n => {
+    const all = groups.get(n).sort(byRemain), full = opened.has(n) || all.length <= LIMIT;
+    const shown = full ? all : all.slice().sort((a, b) => rkey(a) - rkey(b)).slice(0, LIMIT).sort(byRemain);
+    const btn = all.length <= LIMIT ? "" :
+      `<button class="more" data-n="${n}" aria-expanded="${full}">${full ? `${LIMIT}曲の表示に戻す` : `${fmt(n)}再生まで：全て見る（${all.length}曲）`}</button>`;
+    return `<section id="m${n}"><h2>${fmt(n)}再生まで <small>${shown.length}${all.length > shown.length ? ` / ${all.length}` : ""}曲${all.length > shown.length ? "（ランダム）" : ""}</small></h2>${shown.map(card).join("")}${btn}</section>`;
+  }).join("") || "<p>いまは該当する曲がありません。</p>";
 }
+// 表示するのは「節目の5%以内、かつあと SHOW_CAP 再生以内」で、まだ未達成のもの
+const isShown = (x, w) => { const r = x.n - x.views; return r > 0 && r <= Math.min(x.n * (100 - (w.show_pct || 95)) / 100, w.show_cap || SHOW_CAP); };
 async function load() {
   const j = u => fetch(u, {cache:"no-cache"}).then(r => { if (!r.ok) throw 0; return r.json(); });
   try {
     const [w, a, c] = await Promise.all([j("data/watch.json"), j("data/achieved.json").catch(() => ({items:[]})), j("data/channels.json").catch(() => ({}))]);
     channels = c;
-    items = w.items.filter(x => x.views * 100 >= x.n * (w.show_pct || 95) && x.views < x.n);
+    items = w.items.filter(x => isShown(x, w));
     render();
     $("status").textContent = `${items.length}曲 ／ 再生数の確認: ${when(w.updated)}（毎時更新）`;
     const recent = a.items.filter(x => Date.now() - new Date(x.achieved_at) < 7*86400000).slice(0, 30);
@@ -109,6 +125,13 @@ async function load() {
   } catch (e) { $("status").textContent = "データを読み込めませんでした。しばらくしてから再読み込みしてください。"; }
 }
 $("order").addEventListener("change", render);
+$("list").addEventListener("click", e => {
+  const b = e.target.closest(".more"); if (!b) return;
+  const n = Number(b.dataset.n), wasOpen = opened.has(n);
+  wasOpen ? opened.delete(n) : opened.add(n);
+  render();
+  if (wasOpen) $("m" + n).scrollIntoView({block: "start"});   // 戻したときは節目の先頭へ
+});
 load(); setInterval(load, 10*60*1000);
 </script>
 </body>
