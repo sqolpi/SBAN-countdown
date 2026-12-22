@@ -90,7 +90,6 @@ const fmt = n => n >= 10000 ? (n/10000).toLocaleString("ja-JP") + "万" : n.toLo
 const num = n => n.toLocaleString("ja-JP");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
-const lab = x => x.title + (x.cnt > 1 && x.idx ? `（動画${x.idx}）` : "");   // 複数動画の曲は「（動画2）」と付ける
 const hourLabel = s => {   // 毎時07分の確認 → 1つ前の「時」に達成（例: 11:07確認 → 10時ごろ）
   const t = Date.parse(s), h = t - (t % 3600000) - 3600000;
   const p = Object.fromEntries(new Intl.DateTimeFormat("ja-JP", {timeZone:"Asia/Tokyo", month:"numeric", day:"numeric", hour:"numeric", hourCycle:"h23"}).formatToParts(new Date(h)).map(x => [x.type, x.value]));
@@ -107,10 +106,10 @@ const icon = x => `<img loading="lazy" alt="" src="assets/icons/${esc(x.ch)}.jpg
 
 function card(x) {
   const r = x.n - x.views, pct = (x.views / x.n * 100).toFixed(1);
-  const text = encodeURIComponent(`「${lab(x)}」が${fmt(x.n)}再生まであと${num(r)}再生！ #すべあな界隈`);
+  const text = encodeURIComponent(`「${x.title}」が${fmt(x.n)}再生まであと${num(r)}再生！ #すべあな界隈`);
   return `<article class="row">
-    <a class="th" href="${yt(x.vid)}" target="_blank" rel="noopener" aria-label="${esc(lab(x))}をYouTubeで開く">${thumb(x.vid)}</a>
-    <div><div class="ttl">${esc(lab(x))}</div>
+    <a class="th" href="${yt(x.vid)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}をYouTubeで開く">${thumb(x.vid)}</a>
+    <div><div class="ttl">${esc(x.title)}</div>
       <div class="who">${icon(x)}<span>${esc(chOf(x).name || x.author)}</span></div>
       <div class="big">あと${num(r)}<small>再生</small></div>
       <div class="bar" role="img" aria-label="達成率 ${pct}%"><i style="width:${pct}%"></i></div>
@@ -173,7 +172,7 @@ function renderDone() {
   $("doneBox").hidden = !doneItems.length;
   buildNav();
   $("done").innerHTML = list.map(x => `<div class="done"><a class="th" href="${yt(x.vid)}" target="_blank" rel="noopener">${thumb(x.vid)}</a>
-    <div><b>${fmt(x.n)}再生達成</b> <a href="${yt(x.vid)}" target="_blank" rel="noopener">${esc(lab(x))}</a>
+    <div><b>${fmt(x.n)}再生達成</b> <a href="${yt(x.vid)}" target="_blank" rel="noopener">${esc(x.title)}</a>
     <div class="sub">${esc((channels[x.ch] || {}).name || x.author)}・${hourLabel(x.achieved_at)}</div></div></div>`).join("");
   const more = doneItems.length > DONE_LIMIT;
   $("doneMore").hidden = !more;
