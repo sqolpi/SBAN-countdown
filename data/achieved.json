@@ -1,6 +1,19 @@
 {
- "updated": "2026-12-23T11:48+09:00",
+ "updated": "2026-12-23T12:49+09:00",
  "items": [
+  {
+   "id": 7279,
+   "title": "やくそく",
+   "author": "全てあなたの所以です。",
+   "vid": "K9z_QqeqcPc",
+   "ch": "UCDXyQFuzyGJBsSEkzUEGl9g",
+   "idx": 1,
+   "cnt": 1,
+   "n": 100000,
+   "views": 100007,
+   "achieved": true,
+   "achieved_at": "2026-12-23T12:49+09:00"
+  },
   {
    "id": 15390,
    "title": "教育文字 作字",
