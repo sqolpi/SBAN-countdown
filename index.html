@@ -106,7 +106,7 @@ const icon = x => `<img loading="lazy" alt="" src="assets/icons/${esc(x.ch)}.jpg
 
 function card(x) {
   const r = x.n - x.views, pct = (x.views / x.n * 100).toFixed(1);
-  const text = encodeURIComponent(`「${x.title}」が${fmt(x.n)}再生まであと${num(r)}再生！ #すべあな界隈`);
+  const text = encodeURIComponent(`「${x.title}」が${fmt(x.n)}再生まであと${num(r)}再生！ `);
   return `<article class="row">
     <a class="th" href="${yt(x.vid)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}をYouTubeで開く">${thumb(x.vid)}</a>
     <div><div class="ttl">${esc(x.title)}</div>
