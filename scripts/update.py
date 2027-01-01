@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""すべあなカウントダウン 更新スクリプト（標準ライブラリのみ）
+"""すべあな界隈カウントダウン 更新スクリプト（標準ライブラリのみ）
 毎時実行する。やること:
- 1. 毎日 12:17(JST) 以降、ガチャサイトの songs.json を data/snapshot.json に保存し、
-    新しく「惜しい」曲が増えていれば data/watch.json に追加（サムネ・アイコンも保存）
- 2. watch.json の全動画の再生数を YouTube Data API で更新
- 3. 節目に到達したものは data/achieved.json へ（時刻と achieved フラグ付き）
+ 1. 毎日 12:17(JST) 以降の最初の実行で、ガチャサイトの songs.json を data/snapshot.json に保存し、
+    全動画の再生数をYouTubeから取得して、次の追跡対象を data/watch.json に追加する
+      - 再生数が1300以下の動画は全て追跡（初速が速い動画を取りこぼさないため。表示はしない）
+      - それ以外は、その動画自身の次の節目の90%以上
+ 2. 追跡中の全動画の再生数を YouTube Data API で更新（毎時）
+ 3. 節目に到達したら data/achieved.json へ（時刻と achieved フラグ付き。1時間で複数の節目を超えたら全て記録）
+ 4. ページ用に、表示対象（節目の5%以内かつあと1000再生以内）だけを data/display.json に出力
+サムネイル・アイコンは、表示が近い（節目の90%以上）動画だけ assets/ に保存する。
 環境変数 YT_API_KEY が必要。"""
 import json, os, re, time, bisect, urllib.error, urllib.request, urllib.parse
 from datetime import datetime, timezone, timedelta
@@ -17,6 +21,7 @@ SYNC_AFTER = (12, 17)   # ガチャサイトの更新時刻
 SHOW_PCT = 95           # ページに表示する「惜しい」の基準（節目の何%以上）
 SHOW_CAP = 1000         # さらに「あと何再生以内」か（節目の5%がこれを超える大きな節目は、こちらを優先）
 TRACK_PCT = 90          # 追跡を始める基準。1日で一気に伸びる曲を取りこぼさないため少し広め
+TRACK_ALL_MAX = 1300    # 再生数がこれ以下の動画は、節目に近くなくても全て追跡する（初速が速い動画の取りこぼし防止）
 MISS_LIMIT = 72         # YouTubeから取得できない状態がこの回数(=約3日)続いたら追跡をやめる
 MILESTONES = sorted({100, 132, 500, 1000, 1320, 5000, 13200, 132000} | set(range(10000, 50000001, 10000)))
 VID_RE = re.compile(r"(?:youtu\.be/|youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/))([\w-]{11})")
@@ -27,6 +32,11 @@ def next_milestone(v):
 
 def near(v, n, pct): return v * 100 >= n * pct
 
+def crossed(old_n, v):   # old_n 以上 v 以下の節目（1回の確認で飛び越えた節目を全部拾う）
+    return MILESTONES[bisect.bisect_left(MILESTONES, old_n):bisect.bisect_right(MILESTONES, v)]
+
+def keep_tracking(v, n): return v <= TRACK_ALL_MAX or (n is not None and near(v, n, TRACK_PCT))
+
 def shown(v, n): return 0 < n - v <= min(n * (100 - SHOW_PCT) / 100, SHOW_CAP)
 
 def read(name, default):
@@ -34,10 +44,10 @@ def read(name, default):
         with open(f"{DATA}/{name}", encoding="utf-8") as f: return json.load(f)
     except (FileNotFoundError, json.JSONDecodeError): return default
 
-def write(name, obj):
+def write(name, obj, compact=False):
     os.makedirs(DATA, exist_ok=True)
     with open(f"{DATA}/{name}", "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=1)
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":") if compact else None, indent=None if compact else 1)
 
 def http_bytes(url, tries=4):
     for t in range(tries):
@@ -113,6 +123,8 @@ def yt_channels(ids):
             out[it["id"]] = {"name": it["snippet"]["title"], "src": (th.get("medium") or th.get("default") or {}).get("url", "")}
     return out
 
+FRESH = {}   # その実行の日次取り込みで取得した {動画ID: 再生数など}
+
 # ---------- 1) 毎日: ガチャサイトのデータ取り込み → 新しく惜しい曲を追加 ----------
 def daily_sync(now, watch, channels):
     old = read("snapshot.json", None)
@@ -140,6 +152,7 @@ def daily_sync(now, watch, channels):
     # 複数URLの曲も「動画ごと」に判定する: 全動画の再生数を取得し、その動画自身の次の節目に近いものを追跡に加える
     # （APIの view がどの動画の値かに左右されない。全動画の取得は約140リクエスト/日）
     stats = yt_videos(list(dict.fromkeys(v for s in songs.values() for v in s["vids"])))
+    FRESH.update(stats)                                 # 直後の毎時チェックで同じ動画を二重に取得しない
     seen = {w["vid"] for w in watch}
     added = 0
     for sid, s in songs.items():
@@ -147,15 +160,16 @@ def daily_sync(now, watch, channels):
             st = stats.get(v)
             if not st or v in seen: continue
             n = next_milestone(st["views"])
-            if not n or st["views"] < 1 or not near(st["views"], n, TRACK_PCT): continue
+            if not n or not keep_tracking(st["views"], n): continue   # 1300以下は全部 / それ以外は節目の90%以上
             watch.append({"id": sid, "title": s["title"], "author": s["author"], "vid": v, "ch": st["ch"],
-                          "idx": i + 1, "cnt": len(s["vids"]), "n": n, "views": st["views"], "added": today,
-                          "checked": now.isoformat(timespec="minutes"), "miss": 0})
+                          "idx": i + 1, "cnt": len(s["vids"]), "n": n, "views": st["views"], "added": today, "miss": 0})
             seen.add(v); added += 1
     print(f"ガチャ側 {src.get('updated')} を保存。新しく追跡: {added}曲")
     return added
 
 def ensure_assets(watch, channels):
+    # 追跡は数千本になるため、表示が近い（節目の90%以上）動画だけ画像とチャンネル情報を用意する
+    watch = [w for w in watch if near(w["views"], w["n"], TRACK_PCT)]
     need = sorted({w["ch"] for w in watch} - set(channels))
     if need:
         for k, v in yt_channels(need).items(): channels[k] = v
@@ -169,9 +183,12 @@ def ensure_assets(watch, channels):
 # ---------- 2) 毎時: 追跡中の再生数を更新・達成判定 ----------
 def hourly_check(now, watch, achieved):
     if not watch: return []
-    stats = yt_videos([w["vid"] for w in watch])
+    vids = [w["vid"] for w in watch]
+    stats = {v: FRESH[v] for v in vids if v in FRESH}
+    stats.update(yt_videos([v for v in vids if v not in FRESH]))
     if not stats and len(watch) >= 5: raise SystemExit("再生数を1本も取得できません。上書きしません。")
     stamp = now.isoformat(timespec="minutes")
+    done = {(a["vid"], a["n"]) for a in achieved}
     keep = []
     for w in watch:
         st = stats.get(w["vid"])
@@ -179,30 +196,35 @@ def hourly_check(now, watch, achieved):
             w["miss"] = w.get("miss", 0) + 1
             if w["miss"] < MISS_LIMIT: keep.append(w)
             continue
-        w["miss"] = 0; w["views"] = st["views"]; w["checked"] = stamp
-        if st["views"] >= w["n"]:
-            achieved.insert(0, {k: w.get(k) for k in ("id", "title", "author", "vid", "ch", "idx", "cnt", "n")} |
-                            {"views": st["views"], "achieved": True, "achieved_at": stamp})
-            print(f"達成: {w['title']} {w['n']}再生")
-        else:
-            keep.append(w)
+        v = st["views"]; w["miss"] = 0; w["views"] = v
+        if v >= w["n"]:
+            for m in crossed(w["n"], v):                # 1時間で複数の節目を超えた場合も全て記録
+                if (w["vid"], m) in done: continue      # 再生数の補正で再通過しても二重に記録しない
+                achieved.insert(0, {k: w.get(k) for k in ("id", "title", "author", "vid", "ch", "idx", "cnt")} |
+                                {"n": m, "views": v, "achieved": True, "achieved_at": stamp})
+                done.add((w["vid"], m)); print(f"達成: {w['title']} {m}再生")
+            w["n"] = next_milestone(v)                  # 次の節目へ。条件を満たす間は追跡を続ける
+        if w["n"] and keep_tracking(v, w["n"]): keep.append(w)
     return keep
 
 def main(now=None):
     now = now or datetime.now(JST)
+    FRESH.clear()
     watch = read("watch.json", {}).get("items", [])
     achieved = read("achieved.json", {}).get("items", [])
     channels = read("channels.json", {})
     daily_sync(now, watch, channels)
-    ensure_assets(watch, channels)
     watch = hourly_check(now, watch, achieved)
+    ensure_assets(watch, channels)
     watch.sort(key=lambda w: (w["n"], w["n"] - w["views"]))
     stamp = now.isoformat(timespec="minutes")
-    write("watch.json", {"updated": stamp, "show_pct": SHOW_PCT, "show_cap": SHOW_CAP, "items": watch})
+    disp = [w for w in watch if shown(w["views"], w["n"])]
+    write("watch.json", {"updated": stamp, "items": watch}, compact=True)          # 追跡の全件（スクリプト用）
+    write("display.json", {"updated": stamp, "show_pct": SHOW_PCT, "show_cap": SHOW_CAP, "items": disp}, compact=True)  # ページ用（表示対象のみ）
     write("achieved.json", {"updated": stamp, "items": achieved})
     write("channels.json", channels)
-    cnt = sum(shown(w["views"], w["n"]) for w in watch)
-    print(f"追跡中 {len(watch)}本（表示対象 {cnt}本） / 達成の記録 {len(achieved)}件")
+    low = sum(w["views"] <= TRACK_ALL_MAX for w in watch)
+    print(f"追跡中 {len(watch)}本（うち{TRACK_ALL_MAX}再生以下 {low}本） / 表示対象 {len(disp)}本 / 達成の記録 {len(achieved)}件")
 
 if __name__ == "__main__":
     main()
