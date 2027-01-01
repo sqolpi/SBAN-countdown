@@ -181,7 +181,7 @@ function renderDone() {
 async function load() {
   const j = u => fetch(u, {cache:"no-cache"}).then(r => { if (!r.ok) throw 0; return r.json(); });
   try {
-    const [w, a, c] = await Promise.all([j("data/watch.json"), j("data/achieved.json").catch(() => ({items:[]})), j("data/channels.json").catch(() => ({}))]);
+    const [w, a, c] = await Promise.all([j("data/display.json").catch(() => j("data/watch.json")), j("data/achieved.json").catch(() => ({items:[]})), j("data/channels.json").catch(() => ({}))]);
     channels = c;
     items = w.items.filter(x => isShown(x, w));
     render();
